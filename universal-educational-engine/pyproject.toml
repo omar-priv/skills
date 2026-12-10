@@ -13,7 +13,7 @@ dependencies = []
 
 [project.optional-dependencies]
 pdf = ["PyMuPDF>=1.23", "pypdf>=4.0"]
-ocr = ["pytesseract>=0.3.10", "Pillow>=10"]
+ocr = ["PyMuPDF>=1.23", "pytesseract>=0.3.10", "Pillow>=10"]
 pdf-export = ["weasyprint>=60"]
 dev = ["pytest>=8"]
 
