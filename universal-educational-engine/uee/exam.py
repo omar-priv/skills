@@ -90,8 +90,8 @@ def validate_exam(exam: dict[str, Any], source: dict[str, Any] | None = None) ->
     total = len(questions)
     hard_ratio = sum(difficulties[x] for x in ("hard","very_hard")) / total
     very_hard_ratio = difficulties["very_hard"] / total
-    if hard_ratio < 0.30:
-        warnings.append({"code":"LOW_CHALLENGE_RATIO","message":"Less than 30% of questions are hard or very hard."})
+    if total >= 5 and hard_ratio < 0.30:
+        warnings.append({"code":"LOW_CHALLENGE_RATIO","message":"Less than 30% of questions are hard or very hard. Short exams are exempt from this ratio check."})
     if total >= 10 and not 0.10 <= very_hard_ratio <= 0.30:
         warnings.append({"code":"VERY_HARD_RATIO_REVIEW","message":"Review the very-hard share; approximately 20% is the default target, adjusted for the requested difficulty and exam length."})
 
