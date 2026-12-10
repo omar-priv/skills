@@ -26,7 +26,7 @@ def validate_exam(exam: dict[str, Any], source: dict[str, Any] | None = None) ->
     valid_pages = page_numbers(source or {})
     answer_positions: list[int] = []
     stems: Counter[str] = Counter()
-    correct_texts: list[str] = []
+    correct_by_question: dict[int, str] = {}
     difficulties: Counter[str] = Counter()
 
     for index, question in enumerate(questions, start=1):
@@ -52,9 +52,11 @@ def validate_exam(exam: dict[str, Any], source: dict[str, Any] | None = None) ->
             issues.append({"code": "INVALID_CORRECT_INDEX", "message": f"{prefix}: correct_index must be an integer from 0 to 3."})
         elif len(choice_texts) == 4:
             answer_positions.append(correct_index)
-            correct_texts.append(normalize_text(choice_texts[correct_index]))
+            correct_by_question[index - 1] = normalize_text(choice_texts[correct_index])
 
         difficulty = question.get("difficulty", "")
+        if not isinstance(difficulty, str):
+            difficulty = ""
         difficulties[difficulty] += 1
         if difficulty not in VALID_DIFFICULTIES:
             issues.append({"code": "INVALID_DIFFICULTY", "message": f"{prefix}: difficulty must be medium, hard, or very_hard."})
@@ -66,38 +68,50 @@ def validate_exam(exam: dict[str, Any], source: dict[str, Any] | None = None) ->
         refs = question.get("page_refs", [])
         if not refs:
             warnings.append({"code": "MISSING_PAGE_REFERENCE", "message": f"{prefix}: no source page reference."})
-        elif valid_pages and any(int(p) not in valid_pages for p in refs if str(p).isdigit()):
-            issues.append({"code": "UNKNOWN_PAGE_REFERENCE", "message": f"{prefix}: references a page not present in source.json."})
+        else:
+            for page_ref in refs:
+                try:
+                    page_number = int(page_ref)
+                except (TypeError, ValueError):
+                    issues.append({"code": "INVALID_PAGE_REFERENCE", "message": f"{prefix}: page reference {page_ref!r} is not an integer."})
+                    continue
+                if valid_pages and page_number not in valid_pages:
+                    issues.append({"code": "UNKNOWN_PAGE_REFERENCE", "message": f"{prefix}: references page {page_number}, which is absent from source.json."})
 
     for stem, count in stems.items():
         if stem and count > 1:
             issues.append({"code": "DUPLICATE_STEM", "message": f"Repeated question stem ({count} times)."})
 
-    # Detect direct cross-question answer leakage: any correct answer repeated verbatim as
-    # a distractor in another question. Semantic leakage still needs agent review.
-    for i, question in enumerate(questions):
+    # Direct leakage: an option in one question exactly repeats another question's
+    # correct answer. Semantic leakage still requires source-aware agent review.
+    for question_index, question in enumerate(questions):
         choices = question.get("choices", [])
-        for j, choice in enumerate(choices):
+        if not isinstance(choices, list):
+            continue
+        for choice in choices:
             text = str(choice.get("text", "") if isinstance(choice, dict) else choice)
             normalized = normalize_text(text)
             if not normalized:
                 continue
-            for k, answer in enumerate(correct_texts):
-                if k != i and normalized == answer:
-                    issues.append({"code": "CROSS_QUESTION_ANSWER_LEAK", "message": f"Q{i+1} contains the correct answer text of Q{k+1}."})
+            for answer_index, answer in correct_by_question.items():
+                if answer_index != question_index and normalized == answer:
+                    issues.append({
+                        "code": "CROSS_QUESTION_ANSWER_LEAK",
+                        "message": f"Q{question_index + 1} contains the correct answer text of Q{answer_index + 1}.",
+                    })
 
     for idx in range(2, len(answer_positions)):
         if answer_positions[idx] == answer_positions[idx - 1] == answer_positions[idx - 2]:
             issues.append({"code": "ANSWER_POSITION_RUN", "message": f"Three consecutive answers use position {answer_positions[idx]}."})
             break
 
-    if difficulties.get("easy", 0):
-        issues.append({"code": "BELOW_MEDIUM_DIFFICULTY", "message": "Easy questions violate the minimum-medium rule."})
-
     total = len(questions)
     hard_ratio = sum(difficulties[x] for x in ("hard", "very_hard")) / total
+    very_hard_ratio = difficulties["very_hard"] / total
     if hard_ratio < 0.30:
         warnings.append({"code": "LOW_CHALLENGE_RATIO", "message": "Less than 30% of questions are hard or very hard."})
+    if total >= 10 and not 0.10 <= very_hard_ratio <= 0.30:
+        warnings.append({"code": "VERY_HARD_RATIO_REVIEW", "message": "Review the very-hard share; the default target is approximately 20%, adjusted to the requested difficulty and exam length."})
 
     # This is a transparent structural score, not a semantic correctness score.
     deductions = min(100, len(issues) * 18 + len(warnings) * 4)
