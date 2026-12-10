@@ -1,0 +1,16 @@
+[
+  {
+    "title": "Digital Skills Grade 11 - First Semester",
+    "country": "Jordan",
+    "grade": "11",
+    "track": "Academic",
+    "semester": "First Semester",
+    "subject": "Digital Skills",
+    "edition_year": 2025,
+    "official": true,
+    "publisher": "Example official curriculum authority",
+    "landing_page": "https://example.invalid/book-page",
+    "document_url": "https://example.invalid/book.pdf",
+    "evidence": ["Cover identifies Grade 11", "Contents page identifies First Semester"]
+  }
+]
