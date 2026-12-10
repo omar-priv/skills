@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from pathlib import Path
 from typing import Any
 
 from . import __version__
@@ -33,7 +32,7 @@ def rank_books(candidates: list[dict[str, Any]], query: dict[str, Any]) -> list[
                 reasons.append(f"{field}: not verified")
         if candidate.get("official") is True:
             score += 20
-            reasons.append("official source explicitly marked true")
+            reasons.append("official source explicitly marked true; agent must verify evidence")
         else:
             score -= 10
             reasons.append("official status not verified")
@@ -42,8 +41,7 @@ def rank_books(candidates: list[dict[str, Any]], query: dict[str, Any]) -> list[
             score += min(10, max(0, year - 2015))
             reasons.append(f"edition year: {year}")
         candidate_copy = dict(candidate)
-        candidate_copy.update({"uee_score": score, "uee_reasons": reasons, "uee_mismatches": mismatches})
-        candidate_copy["verification_status"] = "candidate_only"
+        candidate_copy.update({"uee_score": score, "uee_reasons": reasons, "uee_mismatches": mismatches, "verification_status": "candidate_only"})
         ranked.append(candidate_copy)
     return sorted(ranked, key=lambda x: x["uee_score"], reverse=True)
 
@@ -56,7 +54,9 @@ def build_parser() -> argparse.ArgumentParser:
     inspect = sub.add_parser("inspect-pdf", help="Extract page text and preserve page references.")
     inspect.add_argument("pdf")
     inspect.add_argument("--out", required=True)
-    inspect.add_argument("--ocr", action="store_true", help="Attempt ara+eng OCR on pages without text.")
+    inspect.add_argument("--ocr", action="store_true", help="Attempt Arabic+English OCR on pages without text.")
+    inspect.add_argument("--render-pages", action="store_true", help="Render page images for visual inspection (requires PyMuPDF).")
+    inspect.add_argument("--render-dpi", type=int, default=130)
 
     analyze = sub.add_parser("analyze", help="Create a heuristic outline from source.json.")
     analyze.add_argument("source")
@@ -75,7 +75,6 @@ def build_parser() -> argparse.ArgumentParser:
     dossier = sub.add_parser("build-dossier", help="Render reviewed analysis JSON to HTML or PDF.")
     dossier.add_argument("analysis")
     dossier.add_argument("--out", required=True)
-
     return parser
 
 
@@ -83,8 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.command == "inspect-pdf":
-            result = extract_pdf(args.pdf, args.out, run_ocr=args.ocr)
-            print(json.dumps({k: result[k] for k in ("source_file", "page_count", "pages_with_text", "review_required", "warnings")}, ensure_ascii=False, indent=2))
+            result = extract_pdf(args.pdf, args.out, run_ocr=args.ocr, render_pages=args.render_pages, render_dpi=args.render_dpi)
+            print(json.dumps({k: result[k] for k in ("source_file", "page_count", "pages_with_text", "rendered_images", "review_required", "warnings")}, ensure_ascii=False, indent=2))
         elif args.command == "analyze":
             result = analyze_source(load_json(args.source))
             save_json(result, args.out)
