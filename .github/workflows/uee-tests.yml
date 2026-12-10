@@ -5,10 +5,12 @@ on:
     paths:
       - "universal-educational-engine/**"
       - "صناعه الامتحانات.md"
+      - ".github/workflows/uee-tests.yml"
   pull_request:
     paths:
       - "universal-educational-engine/**"
       - "صناعه الامتحانات.md"
+      - ".github/workflows/uee-tests.yml"
   workflow_dispatch:
 
 jobs:
