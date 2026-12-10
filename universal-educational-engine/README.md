@@ -1,14 +1,32 @@
 # Universal Educational Engine (UEE)
 
-A reusable educational research, textbook-analysis, exam-validation, and dossier-production skill plus a local Python CLI.
+A reusable educational agent skill plus a local Python CLI for textbook research workflows, summaries, teaching, exams, and study dossiers.
 
-UEE deliberately separates **agent reasoning** from **deterministic tooling**:
+UEE separates **agent reasoning** from **deterministic tooling**:
 
-- The Skill defines the six-stage educational methodology and tells an agent how to research official textbooks, inspect content, teach, create assessments, and review deliverables.
-- The CLI performs repeatable file operations: PDF extraction, page tracking, candidate ranking, structural analysis, exam validation, and HTML/PDF dossier rendering.
-- An LLM is optional and provider-agnostic. No API key is bundled or required by the CLI.
+- The Skill defines the six-stage educational methodology and tells an agent how to research official textbooks, inspect content, build a knowledge map, summarize, teach, create assessments, produce dossiers, and review deliverables.
+- The CLI performs repeatable operations: PDF extraction, page tracking, candidate metadata ranking, first-pass outlining, structural exam validation, and structured RTL HTML/PDF dossier rendering.
+- The agent uses its available search/browser and AI tools for current book research and semantic educational work. The CLI itself does not browse the web or call an LLM.
+- No API key is bundled or required by the CLI.
 
-## Install
+## Use it with an AI agent
+
+Install the Skill from the parent repository:
+
+```bash
+npx skills add https://github.com/omar-priv/skills --skill universal-educational-engine
+```
+
+Then give the agent a book/PDF or ask it to research a curriculum source, followed by a normal request such as:
+
+- "اعمل امتحان متوسط إلى صعب من الوحدة الثانية."
+- "لخّص الكتاب مع التركيز على التعاريف والقواعد."
+- "اعمل دوسية شرح كاملة للفصل الأول."
+- "اشرح الدرس الثالث مع أمثلة وأسئلة تطبيقية."
+
+The Skill routes the request to the appropriate workflow. For exams it also requires the complete original `mcq-exam-generator` specification at `../صناعه الامتحانات.md` when the parent repository is available.
+
+## Install the CLI
 
 Python 3.10+.
 
@@ -20,38 +38,41 @@ python -m pip install -e .
 Optional dependencies:
 
 ```bash
-python -m pip install -e ".[pdf,ocr,pdf-export]"
+python -m pip install -e ".[pdf,ocr,pdf-export,dev]"
 ```
 
-- `pymupdf`: preferred PDF extraction.
-- `pypdf`: fallback PDF extraction and page-count checks.
-- `pytesseract` + `Pillow`: OCR for scanned pages (Tesseract must also be installed on the OS).
+- `pymupdf`: preferred PDF extraction and page rendering.
+- `pypdf`: fallback PDF extraction.
+- `pytesseract` + `Pillow`: OCR for scanned pages (Tesseract and Arabic/English language packs must also be installed on the OS).
 - `weasyprint`: HTML-to-PDF export.
+- `pytest`: tests.
 
 ## Commands
 
 ```bash
-uee inspect-pdf textbook.pdf --out work/book
+uee inspect-pdf textbook.pdf --out work/book --ocr --render-pages
 uee analyze work/book/source.json --out work/book/analysis.json
 uee rank-books candidates.json --query-json '{"country":"Jordan","grade":"11","track":"Academic","semester":"First Semester","subject":"Digital Skills"}' --out work/ranked-books.json
 uee validate-exam exam.json --source work/book/source.json --out work/exam-report.json
-uee build-dossier work/book/analysis.json --out work/dossier.html
-uee build-dossier work/book/analysis.json --out work/dossier.pdf
+uee build-dossier work/book/enriched-analysis.json --out work/dossier.html
+uee build-dossier work/book/enriched-analysis.json --out work/dossier.pdf
 ```
 
-The CLI never claims a textbook is official merely because its filename or title looks plausible. Candidate ranking is evidence-based and exposes its scoring reasons. The agent must independently verify the issuing institution, edition, grade, track, semester, and actual document contents.
+The analysis produced by `uee analyze` is heuristic. Enrich and review it against the original textbook before dossier production; do not feed the unreviewed outline into a final deliverable.
 
-## Data contracts
+## Verification and integrity
 
-See `schemas/` for the starter JSON contracts. Examples are in `examples/`.
+- Candidate ranking is a shortlist only. It does not prove official status or latest edition.
+- The agent must verify the issuing authority, edition, grade, track, semester, and actual document contents using source evidence.
+- PDF extraction is not equivalent to full textbook understanding. OCR, diagrams, tables, and page images require review.
+- Structural exam validation cannot prove factual correctness, uniqueness of the correct answer, or pedagogical quality. Every question requires source-grounded semantic review.
+- PDF export success is not visual QA. Inspect rendered pages for RTL, clipping, missing glyphs, overflow, and blank pages.
+- Never claim an edition, coverage, answer, or PDF layout is verified without evidence.
 
-## Limitations
+## Data contracts and tests
 
-- PDF text extraction is not equivalent to full textbook understanding. OCR and diagrams/tables require human/agent review.
-- The heuristic analyzer creates a navigable first-pass outline; it does not invent explanations or claim full curriculum coverage.
-- Structural exam validation cannot prove factual correctness. Every question still requires source-grounded semantic review.
-- Book discovery requires a browser/search-capable agent or a configured external search integration. The CLI ranks supplied candidate metadata; it does not scrape websites or bypass access controls.
+See `schemas/` for JSON contracts, `examples/` for starter examples, and `tests/` for regression tests.
 
-## Original exam skill
+## Original exam engine
 
-UEE preserves and extends the existing `mcq-exam-generator` skill in the parent repository. Its four-option structure, source fidelity, medium minimum, distractor engineering, coverage matrix, leakage checks, answer balancing, and answer explanations remain core rules. See `../صناعه الامتحانات.md`.
+The original `mcq-exam-generator` skill remains the detailed authority for exam architecture, coverage matrices, distractor engineering, nine question patterns, matrix leakage checks, answer-position balancing, answer keys, and its quality rubric. UEE extends it with source verification, cross-subject knowledge mapping, explanations, dossiers, and quality gates; it does not replace the original.
