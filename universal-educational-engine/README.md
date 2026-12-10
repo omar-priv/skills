@@ -1,6 +1,6 @@
 # Universal Educational Engine (UEE)
 
-A reusable educational agent skill plus a local Python CLI for textbook research workflows, summaries, teaching, exams, and study dossiers.
+A reusable educational agent skill plus a local Python CLI for textbook research workflows, summaries, teaching, exams, and study dossiers. It is designed for direct natural-language requests to an AI agent, not for users to manually assemble prompts or JSON.
 
 UEE separates **agent reasoning** from **deterministic tooling**:
 
