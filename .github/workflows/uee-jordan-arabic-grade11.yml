@@ -23,7 +23,7 @@ jobs:
       - name: Install Arabic OCR and PDF dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y tesseract-ocr tesseract-ocr-ara fonts-noto-core
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-ara fonts-noto-core poppler-utils
           python -m pip install -e "./universal-educational-engine[pdf,ocr,dev]"
       - name: Download official NCCD textbooks
         run: |
