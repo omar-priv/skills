@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+from collections import Counter
+from typing import Any
+
+from .core import normalize_text, page_numbers
+
+
+VALID_DIFFICULTIES = {"medium", "hard", "very_hard"}
+VALID_BLOOM = {"remember", "understand", "apply", "analyze", "evaluate", "create"}
+
+
+def validate_exam(exam: dict[str, Any], source: dict[str, Any] | None = None) -> dict[str, Any]:
+    issues: list[dict[str, str]] = []
+    warnings: list[dict[str, str]] = []
+    questions = exam.get("questions", [])
+    if not isinstance(questions, list) or not questions:
+        return {
+            "status": "fail",
+            "structural_score": 0,
+            "issues": [{"code": "NO_QUESTIONS", "message": "Exam must contain a non-empty questions array."}],
+            "warnings": [],
+            "question_count": 0,
+        }
+
+    valid_pages = page_numbers(source or {})
+    answer_positions: list[int] = []
+    stems: Counter[str] = Counter()
+    correct_texts: list[str] = []
+    difficulties: Counter[str] = Counter()
+
+    for index, question in enumerate(questions, start=1):
+        prefix = f"Q{index}"
+        stem = str(question.get("stem", "")).strip()
+        if not stem:
+            issues.append({"code": "EMPTY_STEM", "message": f"{prefix}: missing stem."})
+        stems[normalize_text(stem)] += 1
+
+        choices = question.get("choices", [])
+        if not isinstance(choices, list) or len(choices) != 4:
+            issues.append({"code": "FOUR_CHOICES_REQUIRED", "message": f"{prefix}: exactly four choices are required."})
+            choices = choices if isinstance(choices, list) else []
+        choice_texts = [str(c.get("text", "") if isinstance(c, dict) else c).strip() for c in choices]
+        if any(not x for x in choice_texts):
+            issues.append({"code": "EMPTY_CHOICE", "message": f"{prefix}: one or more choices are empty."})
+        normalized_choices = [normalize_text(x) for x in choice_texts]
+        if len(set(normalized_choices)) != len(normalized_choices):
+            issues.append({"code": "DUPLICATE_CHOICES", "message": f"{prefix}: duplicate choices."})
+
+        correct_index = question.get("correct_index")
+        if not isinstance(correct_index, int) or isinstance(correct_index, bool) or not 0 <= correct_index < 4:
+            issues.append({"code": "INVALID_CORRECT_INDEX", "message": f"{prefix}: correct_index must be an integer from 0 to 3."})
+        elif len(choice_texts) == 4:
+            answer_positions.append(correct_index)
+            correct_texts.append(normalize_text(choice_texts[correct_index]))
+
+        difficulty = question.get("difficulty", "")
+        difficulties[difficulty] += 1
+        if difficulty not in VALID_DIFFICULTIES:
+            issues.append({"code": "INVALID_DIFFICULTY", "message": f"{prefix}: difficulty must be medium, hard, or very_hard."})
+        bloom = question.get("bloom", "")
+        if bloom not in VALID_BLOOM:
+            warnings.append({"code": "MISSING_BLOOM", "message": f"{prefix}: add a valid Bloom level."})
+        if not str(question.get("explanation", "")).strip():
+            warnings.append({"code": "MISSING_EXPLANATION", "message": f"{prefix}: add an explanation, not only an answer letter."})
+        refs = question.get("page_refs", [])
+        if not refs:
+            warnings.append({"code": "MISSING_PAGE_REFERENCE", "message": f"{prefix}: no source page reference."})
+        elif valid_pages and any(int(p) not in valid_pages for p in refs if str(p).isdigit()):
+            issues.append({"code": "UNKNOWN_PAGE_REFERENCE", "message": f"{prefix}: references a page not present in source.json."})
+
+    for stem, count in stems.items():
+        if stem and count > 1:
+            issues.append({"code": "DUPLICATE_STEM", "message": f"Repeated question stem ({count} times)."})
+
+    # Detect direct cross-question answer leakage: any correct answer repeated verbatim as
+    # a distractor in another question. Semantic leakage still needs agent review.
+    for i, question in enumerate(questions):
+        choices = question.get("choices", [])
+        for j, choice in enumerate(choices):
+            text = str(choice.get("text", "") if isinstance(choice, dict) else choice)
+            normalized = normalize_text(text)
+            if not normalized:
+                continue
+            for k, answer in enumerate(correct_texts):
+                if k != i and normalized == answer:
+                    issues.append({"code": "CROSS_QUESTION_ANSWER_LEAK", "message": f"Q{i+1} contains the correct answer text of Q{k+1}."})
+
+    for idx in range(2, len(answer_positions)):
+        if answer_positions[idx] == answer_positions[idx - 1] == answer_positions[idx - 2]:
+            issues.append({"code": "ANSWER_POSITION_RUN", "message": f"Three consecutive answers use position {answer_positions[idx]}."})
+            break
+
+    if difficulties.get("easy", 0):
+        issues.append({"code": "BELOW_MEDIUM_DIFFICULTY", "message": "Easy questions violate the minimum-medium rule."})
+
+    total = len(questions)
+    hard_ratio = sum(difficulties[x] for x in ("hard", "very_hard")) / total
+    if hard_ratio < 0.30:
+        warnings.append({"code": "LOW_CHALLENGE_RATIO", "message": "Less than 30% of questions are hard or very hard."})
+
+    # This is a transparent structural score, not a semantic correctness score.
+    deductions = min(100, len(issues) * 18 + len(warnings) * 4)
+    score = max(0, 100 - deductions)
+    return {
+        "status": "fail" if issues else ("needs_review" if warnings else "pass"),
+        "structural_score": score,
+        "score_notice": "Structural checks only; factual correctness, ambiguity, distractor plausibility, and semantic leakage require source-based human/agent review.",
+        "question_count": total,
+        "difficulty_distribution": dict(difficulties),
+        "answer_position_distribution": dict(Counter(answer_positions)),
+        "issues": issues,
+        "warnings": warnings,
+    }
