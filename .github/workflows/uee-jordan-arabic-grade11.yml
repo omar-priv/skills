@@ -1,0 +1,62 @@
+name: Jordan Grade 11 Arabic textbook integration
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "universal-educational-engine/**"
+      - ".github/workflows/uee-jordan-arabic-grade11.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  textbook-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: universal-educational-engine/pyproject.toml
+      - name: Install Arabic OCR and PDF dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-ara fonts-noto-core
+          python -m pip install -e "./universal-educational-engine[pdf,ocr,dev]"
+      - name: Download official NCCD textbooks
+        run: |
+          mkdir -p downloads
+          curl -fL --retry 3 --retry-delay 2 -A "Mozilla/5.0" \
+            "https://nccd.gov.jo/EBV4.0/Root_Storage/AR/Arabic/G11/1/G11.pdf" \
+            -o downloads/arabic-grade11-semester1.pdf
+          curl -fL --retry 3 --retry-delay 2 -A "Mozilla/5.0" \
+            "https://www.nccd.gov.jo/EBV4.0/Root_Storage/AR/Arabic/2025/%D8%B9%D8%B1%D8%A8%D9%8A%206.7.2025/11/PART2/AR11P2.pdf" \
+            -o downloads/arabic-grade11-semester2.pdf
+          file downloads/*.pdf
+          pdfinfo downloads/arabic-grade11-semester1.pdf | head -15
+          pdfinfo downloads/arabic-grade11-semester2.pdf | head -15
+      - name: Run UEE PDF extraction and page rendering
+        run: |
+          uee inspect-pdf downloads/arabic-grade11-semester1.pdf --out work/first --ocr --render-pages --render-dpi 90
+          uee inspect-pdf downloads/arabic-grade11-semester2.pdf --out work/second --ocr --render-pages --render-dpi 90
+      - name: Run UEE content outline
+        run: |
+          uee analyze work/first/source.json --out work/first/analysis.json
+          uee analyze work/second/source.json --out work/second/analysis.json
+      - name: Verify Arabic textbook extraction and curriculum coverage
+        run: python universal-educational-engine/tests/integration/check_jordan_grade11_arabic.py work
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jordan-grade11-arabic-uee-report
+          path: |
+            work/integration-report.json
+            work/first/source.json
+            work/first/analysis.json
+            work/second/source.json
+            work/second/analysis.json
+            work/first/page-images/
+            work/second/page-images/
+          retention-days: 14
