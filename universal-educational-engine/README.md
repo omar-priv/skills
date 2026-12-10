@@ -64,7 +64,7 @@ The analysis produced by `uee analyze` is heuristic. Enrich and review it agains
 
 - Candidate ranking is a shortlist only. It does not prove official status or latest edition.
 - The agent must verify the issuing authority, edition, grade, track, semester, and actual document contents using source evidence.
-- PDF extraction is not equivalent to full textbook understanding. OCR, diagrams, tables, and page images require review.
+- PDF extraction is not equivalent to full textbook understanding. OCR, diagrams, tables, and page images require review. If the curriculum authority uses an official view-only reader, the agent must work within its permitted browser access or ask the user for a copy; it must not bypass download restrictions.
 - Structural exam validation cannot prove factual correctness, uniqueness of the correct answer, or pedagogical quality. Every question requires source-grounded semantic review.
 - PDF export success is not visual QA. Inspect rendered pages for RTL, clipping, missing glyphs, overflow, and blank pages.
 - Never claim an edition, coverage, answer, or PDF layout is verified without evidence.
