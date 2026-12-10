@@ -30,7 +30,7 @@ If the user supplies a book, inspect it first. Do not assume the supplied copy i
 
 Some curriculum authorities provide books only through an official in-browser viewer and block direct PDF downloads. In that case:
 - Use the official viewer through normal, permitted browsing if its pages are accessible to the agent. Do not use mirrors as if they were official, reverse-engineer protected endpoints, bypass viewer controls, or attempt to defeat download restrictions.
-- Record the edition/approval metadata and the printed page number for every page or excerpt inspected. Keep a page-indexed working source with the same basic shape as `source.json`: `pages: [{page: 1, text: \"...\"}]`. Clearly mark pages not inspected or text that could not be read.
+- Record the edition/approval metadata and the printed page number for every page or excerpt inspected. Keep a page-indexed working source with the same basic shape as `source.json`: `pages: [{page: 1, text: "..."}]`. Clearly mark pages not inspected or text that could not be read.
 - Build the knowledge map and outputs from the permitted page content. Inspect diagrams, tables, captions, and page layout in the viewer when available; do not infer their contents from surrounding text.
 - The agent may pass a page-indexed `source.json` assembled from permitted viewer reading to `uee analyze`; `uee inspect-pdf` is only for a PDF the user supplied or one the official source makes legitimately available.
 - If the official viewer cannot be read or its content is not accessible, stop and ask the user to upload their copy or the relevant pages. Do not claim full-book coverage from search snippets or a partial preview.
