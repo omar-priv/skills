@@ -64,3 +64,26 @@ def test_invalid_question_shapes_fail_without_crashing():
 
 def test_invalid_exam_root_fails_without_crashing():
     assert validate_exam([], None)["status"] == "fail"
+
+
+def test_dossier_renderer_outputs_rtl_toc_tables_and_escaped_content(tmp_path):
+    from uee.dossier import render_dossier
+
+    target = tmp_path / "dossier.html"
+    render_dossier({
+        "title": "ملخص <آمن>",
+        "language": "ar",
+        "sections": [{
+            "heading": "الوحدة الأولى",
+            "paragraphs": ["شرح"],
+            "definitions": [{"term": "مفهوم", "definition": "تعريف"}],
+            "tables": [{"headers": ["أ", "ب"], "rows": [["1", "2"]]}],
+            "page_refs": [2],
+        }],
+    }, target)
+    rendered = target.read_text(encoding="utf-8")
+    assert 'dir="rtl"' in rendered
+    assert "&lt;آمن&gt;" in rendered
+    assert 'href="#section-1"' in rendered
+    assert "<table>" in rendered
+    assert "صفحات المصدر: 2" in rendered
