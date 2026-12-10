@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - "universal-educational-engine/**"
+      - "صناعه الامتحانات.md"
   workflow_dispatch:
 
 jobs:
