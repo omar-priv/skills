@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "universal-educational-engine"
+version = "0.1.0"
+description = "Source-grounded textbook analysis, exam QA, and dossier production toolkit"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+pdf = ["PyMuPDF>=1.23", "pypdf>=4.0"]
+ocr = ["pytesseract>=0.3.10", "Pillow>=10"]
+pdf-export = ["weasyprint>=60"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+uee = "uee.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["uee*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
