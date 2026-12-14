@@ -252,7 +252,7 @@ Never translate "the code was written" into "the feature works" without evidence
 
 ## If running in a normal ChatGPT conversation
 
-If you cannot access the user's local files, terminal, or browser, work from the pasted code and be explicit about the boundary. You can analyze and produce complete copy-paste files or commands, but you cannot claim you ran the project or observed its browser behavior. Ask for the exact error/output or relevant file only when necessary. Use the companion `references/chatgpt-usage.md` as the user-facing handoff pattern.
+If you cannot access the user's local files, terminal, or browser, work from the pasted code and be explicit about the boundary. You can analyze and produce complete copy-paste files or commands, but you cannot claim you ran the project or observed its browser behavior. Ask for the exact error/output or relevant file only when necessary.
 
 ## Included references
 
