@@ -177,7 +177,7 @@ Use the strongest verification tools available in the current environment. Inspe
 - Parse/check HTML, CSS, JavaScript, and framework syntax with available tools.
 - Run the project's lint, typecheck, unit tests, and build scripts where present.
 - Check duplicate IDs, missing image alt, unlabeled inputs, buttons without types, dead links, invalid nesting, and missing reduced-motion handling.
-- Run `scripts/audit_frontend.py <path>` as an additional heuristic report when Python is available. This script is supplemental, not a substitute for the project's own checks.
+- Use an available HTML/CSS/JS static checker or project linter as an additional heuristic report. Static tools supplement, rather than replace, the project's own checks.
 
 ### Layer B: functional checks
 
@@ -254,11 +254,7 @@ Never translate "the code was written" into "the feature works" without evidence
 
 If you cannot access the user's local files, terminal, or browser, work from the pasted code and be explicit about the boundary. You can analyze and produce complete copy-paste files or commands, but you cannot claim you ran the project or observed its browser behavior. Ask for the exact error/output or relevant file only when necessary. Use the companion `references/chatgpt-usage.md` as the user-facing handoff pattern.
 
-## Included tools and references
+## Included references
 
-- `scripts/audit_frontend.py` — dependency-free heuristic audit for HTML/CSS/JS files.
-- `references/six-reference-patterns.md` — design and interaction patterns extracted from the six supplied examples, with functional caveats.
-- `references/animation-playbook.md` — purposeful motion, animation-system planning, implementation selection, and verification.
-- `references/quality-gates.md` — concise pre-ship checklist.
-- `references/tooling-and-sources.md` — upstream skill, debugging, testing, and specification references.
-- `references/chatgpt-usage.md` — instructions for using the workflow in a normal chat when agent tools are unavailable.
+- `references/six-reference-patterns.md` — the six supplied examples and the quality lessons extracted from them.
+- `references/animation-playbook.md` — purposeful motion, animation-system planning, implementation selection, accessibility, performance, and QA.
