@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cinematic Portfolio Web"
+  short_description: "Build cinematic scroll-driven portfolios"
+  default_prompt: "Use $cinematic-portfolio-web to build an original cinematic portfolio with scroll-linked motion and a responsive, tested frontend."
