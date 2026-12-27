@@ -8,6 +8,7 @@ Personal skills for my agents.
 | --- | --- |
 | [web-craft](./web-craft/) | Frontend design, UI/UX, visual-direction interview, purposeful animation, reverse engineering, debugging, code review, and verified QA. |
 | [universal-educational-engine](./universal-educational-engine/) | Educational content and exam/dossier workflows. |
+| [cinematic-portfolio-web](./cinematic-portfolio-web/) | Premium WebGL portfolio motion, scroll-driven storytelling, and visual verification. |
 
 ## Install Web Craft on Windows
 
